@@ -59,4 +59,5 @@ git clone https://github.com/hw-native-sys/pto-isa.git
 git clone https://github.com/georgebisbas/pypto-tooling.git
 git clone https://github.com/georgebisbas/pypto-profiling.git
 git clone https://github.com/hw-native-sys/PTOAS
+git clone https://github.com/georgebisbas/mcp-hw-native-sys
 ```

@@ -1,9 +1,19 @@
 # Task Submit: Resource Isolation and Graph Dispatch for a Shared NPU Cluster
 
 > A reference guide covering both the host-level device-locking CLI and the
-> on-device PTO2 runtime orchestration model. Written for compiler engineers
+> on-device runtime orchestration model. Written for compiler engineers
 > and HPC practitioners who share an Ascend cluster and need to understand
 > resource contention, scheduling, and failure modes.
+
+> **Runtime rename note (2026-09).** simpler removed the historical `PTO2` prefix from its
+> runtime identifiers and reshaped the submit API. Current surface
+> (`simpler/src/a2a3/runtime/tensormap_and_ringbuffer/orchestration/orchestration_api.h`):
+> `rt_submit_aiv_task(kernel_id, const CoreTaskArgs&)` (likewise `rt_submit_aic_task`), both
+> returning `TaskOutputTensors`; `rt_submit_task(const MixedKernels&, const CoreTaskArgs&)`;
+> scopes open with `SIMPLER_SCOPE() { … }`; the `PTO2_RING_*` sizing environment variables
+> were retired in favour of per-task `CallConfig.runtime_env`. Sections below that still say
+> `PTO2*` describe the earlier generation — the mechanics still read true, but treat those
+> names as historical and check the header above before relying on one.
 
 ---
 
@@ -32,8 +42,8 @@ and releases the lock on exit.
 ## 2. The Two Layers of "Submit"
 
 "Task submit" means two different things at two different stack levels. They
-are **independent** — you can use the CLI without the PTO2 runtime, and you can
-run PTO2 submits without the CLI (on hardware you own).
+are **independent** — you can use the CLI without the runtime, and you can
+run device-side submits without the CLI (on hardware you own).
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -244,7 +254,7 @@ bypassed.
 
 ---
 
-## 5. The PTO2 Runtime: How the Device-Side Orchestrator Works
+## 5. The Runtime: How the Device-Side Orchestrator Works
 
 When your program runs on hardware (whether through task-submit the CLI or
 directly), the following architecture is what dispatches your kernels.
@@ -312,12 +322,17 @@ struct MixedKernels {
 };
 
 // Create one node in the task graph.
-void rt_submit_task(PTO2Runtime* rt, const MixedKernels& mixed, Arg* args, int32_t n);
+TaskOutputTensors rt_submit_task(const MixedKernels& mixed_kernels, const CoreTaskArgs& args);
 
 // Convenience — these expand to rt_submit_task with a single-slot mask.
-void rt_submit_aic_task(PTO2Runtime* rt, int32_t kernel_id, Arg* args, int32_t n);
-void rt_submit_aiv_task(PTO2Runtime* rt, int32_t kernel_id, Arg* args, int32_t n);
+TaskOutputTensors rt_submit_aic_task(int32_t kernel_id, const CoreTaskArgs& args);
+TaskOutputTensors rt_submit_aiv_task(int32_t kernel_id, const CoreTaskArgs& args);
 ```
+
+The runtime handle and the old `(Arg* args, int32_t n)` pair are gone: these are free
+functions, and each argument's kind (`input` / `inout` / `output` / `scalar`) is declared
+through the `CoreTaskArgs` builder (`add_input` / `add_inout` / `add_output` / `add_scalar`)
+rather than inferred.
 
 Every submit creates exactly one `MixedTask` in the graph. The scheduler
 later dispatches all active slots of that task atomically to one cluster.
@@ -495,7 +510,7 @@ equivalent). The `sync_start` drain protocol achieves this through:
 ### 5.12 Scopes and Buffer Lifetime
 
 ```cpp
-PTO2_SCOPE(rt) {
+SIMPLER_SCOPE() {
     auto qk = rt_submit_aic_task(FUNC_QK, args);   // output lives in this scope
     auto sf = rt_submit_aiv_task(FUNC_SF, args);
     // qk and sf outputs are valid here
@@ -508,7 +523,7 @@ TaskRing, HeapRing, and DepListPool (4 depth levels total), enabling
 independent reclamation without waiting for sibling/deeper scopes.
 
 **Critical invariant:** `TaskOutputTensors` references returned by submit
-must not outlive their `PTO2_SCOPE`. The underlying storage is a ring-buffer
+must not outlive their `SIMPLER_SCOPE`. The underlying storage is a ring-buffer
 slot that gets reused. There is no runtime check for this — it's a static
 contract verified by code review.
 
@@ -696,12 +711,12 @@ python -m pytest tests/st/ --platform a2a3 --device 0
 | Parameter | Default | Tune when |
 |---|---|---|
 | `ring_task_window` | 16384 | Deadlock → increase; memory pressure → decrease |
-| Ring depth (PTO2_MAX_RING_DEPTH) | 4 | Number of nested scopes that need independent ring resources |
+| Ring depth (scope nesting) | 4 | Number of nested scopes that need independent ring resources |
 | `heap_per_ring` | 256 MB | Output buffers exceed heap → increase |
 | `dep_list_pool_entries` | 16384 per ring | Fanout count per task × active tasks > pool |
 | `tensormap_pool_size` | 65536 entries | Entry pool exhaustion deadlock |
 | `PLATFORM_OP_EXECUTE_TIMEOUT_US` | 45,000,000 (45s) | Long-running kernels killed prematurely |
-| `PTO2_ALLOC_DEADLOCK_TIMEOUT_CYCLES` | 500 ms | Tuning deadlock detection sensitivity |
+| `ALLOC_DEADLOCK_TIMEOUT_CYCLES` | 500 ms | Tuning deadlock detection sensitivity |
 | `PLATFORM_MAX_BLOCKDIM` | 24 (a2a3) / 36 (a5) | Hardware-dependent |
 | `PLATFORM_MAX_AICPU_THREADS` | 4 (a2a3) / 7 (a5) | Hardware-dependent |
 
@@ -709,7 +724,7 @@ python -m pytest tests/st/ --platform a2a3 --device 0
 
 ## 10. Further Reading
 
-- `simpler/src/a2a3/runtime/tensormap_and_ringbuffer/docs/RUNTIME_LOGIC.md` — full PTO2 runtime design
+- `simpler/src/a2a3/runtime/tensormap_and_ringbuffer/docs/RUNTIME_LOGIC.md` — full runtime design
 - `simpler/src/a2a3/runtime/tensormap_and_ringbuffer/docs/SUBMIT_BY_CLUSTER.md` — cluster-dispatch requirements and acceptance criteria
 - `simpler/src/a2a3/runtime/tensormap_and_ringbuffer/docs/MULTI_RING.md` — multi-ring scope isolation
 - `simpler/.claude/rules/running-onboard.md` — dev-box onboard policy
