@@ -5,6 +5,19 @@
 > and HPC practitioners who share an Ascend cluster and need to understand
 > resource contention, scheduling, and failure modes.
 
+> **⚠️ CLI corrections (verified 2026-10-14).** This file is a **conceptual** guide. The CLI
+> itself is host-side at `/var/lib/taskqueue/bin/task-submit` on the shared queue volume — it is
+> **not** in this repo and **not** in the CANN images. For canonical commands use
+> [`pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../../pypto-3.0-notes/tools/npu-task-submit-runbook.md).
+> Three things below were stale and have been corrected in place:
+>
+> - **`--device 8,9` (and `--device 10,11`, `--device 12,13`) is rejected.** You cannot name a card;
+>   the queue grants it. Use `--device auto --device-num N` and reference `$TASK_DEVICE`.
+> - **`--max-time 7200` is clamped to 3600 s** — that is a hard cap by design. Split long work into
+>   sub-hour units instead of raising it.
+> - **`--timeout` is not run time.** It is how long the *client* waits before detaching; a job with
+>   `--timeout 1800` and no `--max-time` is killed at 300 s.
+
 > **Runtime rename note (2026-09).** simpler removed the historical `PTO2` prefix from its
 > runtime identifiers and reshaped the submit API. Current surface
 > (`simpler/src/a2a3/runtime/tensormap_and_ringbuffer/orchestration/orchestration_api.h`):
@@ -112,13 +125,17 @@ task-submit --device auto --device-num 1 \
     --run "python my_script.py --device \$TASK_DEVICE"
 
 # ── Pinned device ───────────────────────────────────────────────────
-task-submit --device 8,9 --run "pytest ... --platform a2a3 --device 8-9"
+# NOT a supported form: naming a physical card is rejected unless it is in
+# your reserved set ("card(s) N are not in your reserved set"). Ask for a
+# grant instead — the job then sees logical ids 0..N-1.
+task-submit --device auto --device-num 2 \
+    --run "pytest ... --platform a2a3 --device \$TASK_DEVICE"
 
 # ── Timeouts ────────────────────────────────────────────────────────
-# --timeout  = max wall-clock wait in the queue before giving up
-# --max-time = hard kill after N seconds of execution
+# --timeout  = how long the client waits before detaching (0 = forever)
+# --max-time = kill deadline; default 300 s, HARD CAP 3600 s
 task-submit --device auto --device-num 2 \
-    --timeout 1800 --max-time 7200 \
+    --timeout 0 --max-time 3600 \
     --run "stress_harness.sh"
 
 # ── Waiting / canceling ─────────────────────────────────────────────
@@ -139,8 +156,9 @@ for i in $(seq 1 50); do
 done
 
 # RIGHT — one lock for the entire loop, same device throughout
-task-submit --device 10,11 --timeout 7200 --max-time 7200 \
-    --run "/tmp/my_stress.sh 50 10 11"
+# (the grant's logical ids are always 0..N-1, so the script takes no device args)
+task-submit --device auto --device-num 2 --timeout 0 --max-time 3600 \
+    --run "/tmp/my_stress.sh 50 \$TASK_DEVICE"
 ```
 
 The first pattern not only wastes lock-acquisition overhead but also risks
@@ -667,7 +685,7 @@ rg -c 'log_stall_diagnostics' device-*.log
 
 ```bash
 # Hold the lock for the whole loop — one device, one process
-task-submit --device 12,13 --timeout 7200 --max-time 7200 \
+task-submit --device auto --device-num 1 --timeout 0 --max-time 3600 \
     --run "bash -c '
         for i in \$(seq 1 500); do
             python my_test.py -p a2a3 -d \$TASK_DEVICE || echo \"FAIL at \$i\"

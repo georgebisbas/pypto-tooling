@@ -1,3 +1,24 @@
+> ⚠️ **Queue note (2026-10-14).** `hng-atlas01` runs `task-submit`, and **every card-touching
+> command must go through it** — a card you picked by reading `npu-smi` is not a card you hold.
+> The test workflow below names devices directly (`--device=0`, `--device="0,1,2,3"`), which is
+> only valid *inside* a grant (the grant re-indexes to logical `0..N-1`). Wrap the payload:
+
+```bash
+# once: join the container to the queue (it must bind-mount /var/lib/taskqueue at the same path)
+pypto-docker/scripts/attach-taskqueue.sh <container>
+
+# then submit the payload — do not name a card
+task-submit --device auto --device-num 4 --max-time 3600 --timeout 0 \
+    --run 'cd /workspace/hw-native-sys/pypto && pytest tests/st/distributed -v --device=$TASK_DEVICE'
+```
+
+> `--max-time` is the kill deadline (default 300 s, hard cap 3600 s); `--timeout` only controls how
+> long the client waits. Canonical references:
+> [`pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../pypto-3.0-notes/tools/npu-task-submit-runbook.md),
+> [`pypto-docker/TASK_QUEUE.md`](../pypto-docker/TASK_QUEUE.md).
+
+---
+
 ## PyPTO 3.0 (hw-native-sys) Server Test Tutorial
 
 Use this when you want to run PyPTO tests on `hng-atlas01` with the CANN 9.0 image from `Dockerfile.server.cann:9.0` (in the sibling [`pypto-docker`](../pypto-docker/) repo).
@@ -43,14 +64,18 @@ null
 Recommended mode (with source mount):
 
 ```bash
-docker run --rm -it --privileged --ipc=host \
+docker run --rm -it --privileged --ipc=host --pid=host \
   -v /usr/local/bin/npu-smi:/usr/local/bin/npu-smi:ro \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver:ro \
   -v /dev:/dev \
+  -v /var/lib/taskqueue:/var/lib/taskqueue \
   -v "$HOME/hw-native-sys":/workspace/hw-native-sys \
   -w /workspace/hw-native-sys/pypto \
   pypto3-dev-env:cann9
 ```
+
+`--pid=host` is required for HCCL (Ascend IPC validates host PIDs) and the `/var/lib/taskqueue`
+mount is what makes `task-submit` available inside — see the queue note at the top.
 
 Optional mode (without source mount; immutable image validation only):
 

@@ -2,6 +2,23 @@
 
 Personal git identity / fork values used across the `hw-native-sys/*` repos.
 
+## Hardware access — the NPU boxes are queued
+
+On `192.168.150.11` (`hng-atlas01`) and `192.168.150.12` (`hng-atlas02`) every card-touching
+command must go through `task-submit`; `192.168.150.13` has no queue, and sim work never needs one.
+Before anything else:
+
+```bash
+export PATH="$PATH:/var/lib/taskqueue/bin"
+export TASKQUEUE_CONF=/var/lib/taskqueue/taskqueue.conf
+task-submit --list        # must print your reserved cards; if it fails, STOP and report
+```
+
+Runbook: [`../pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../pypto-3.0-notes/tools/npu-task-submit-runbook.md)
+· container recipes: [`../pypto-docker/TASK_QUEUE.md`](../pypto-docker/TASK_QUEUE.md)
+· benchmark-specific: [`../pypto-profiling/reports/npu-queue-runbook.md`](../pypto-profiling/reports/npu-queue-runbook.md).
+The `task-submit/` directory in this repo is documentation only — the CLI is host-side.
+
 ## Docker dev images (pypto-docker) — preferred path
 
 `pypto-docker`'s `.dev.` Dockerfiles bake your git identity + fork remote into
