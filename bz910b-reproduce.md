@@ -15,13 +15,13 @@ task-submit --device auto --device-num 4 --max-time 3600 --timeout 0 \
 > `--max-time` is the kill deadline (default 300 s, hard cap 3600 s); `--timeout` only controls how
 > long the client waits. Canonical references:
 > [`pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../pypto-3.0-notes/tools/npu-task-submit-runbook.md),
-> [`pypto-docker/TASK_QUEUE.md`](../pypto-docker/TASK_QUEUE.md).
+> [`pypto-docker/TASK_QUEUE.md`](../../huawei-csl/pypto-docker/TASK_QUEUE.md).
 
 ---
 
 ## PyPTO 3.0 (hw-native-sys) Server Test Tutorial
 
-Use this when you want to run PyPTO tests on `hng-atlas01` with the CANN 9.0 image from `Dockerfile.server.cann:9.0` (in the sibling [`pypto-docker`](../pypto-docker/) repo).
+Use this when you want to run PyPTO tests on `hng-atlas01` with the CANN 9.0 image from `Dockerfile.server.cann:9.0` (in the sibling [`pypto-docker`](../../huawei-csl/pypto-docker/) repo).
 
 ### 1) SSH to the server
 

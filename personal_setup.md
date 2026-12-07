@@ -15,7 +15,7 @@ task-submit --list        # must print your reserved cards; if it fails, STOP an
 ```
 
 Runbook: [`../pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../pypto-3.0-notes/tools/npu-task-submit-runbook.md)
-· container recipes: [`../pypto-docker/TASK_QUEUE.md`](../pypto-docker/TASK_QUEUE.md)
+· container recipes: [`../../huawei-csl/pypto-docker/TASK_QUEUE.md`](../../huawei-csl/pypto-docker/TASK_QUEUE.md)
 · benchmark-specific: [`../pypto-profiling/reports/npu-queue-runbook.md`](../pypto-profiling/reports/npu-queue-runbook.md).
 The `task-submit/` directory in this repo is documentation only — the CLI is host-side.
 
@@ -26,7 +26,7 @@ a ready-to-hack container automatically, with no manual `docker build
 --build-arg ...` typing needed. One-time setup:
 
 ```bash
-cd ../pypto-docker
+cd ../../huawei-csl/pypto-docker
 cp scripts/dev-identity.env.example scripts/dev-identity.env
 ```
 
@@ -48,7 +48,7 @@ Then, after the base images exist (`./scripts/build-npu-images.sh`):
 ```
 
 `build-npu-dev-images.sh` sources `scripts/dev-identity.env` automatically —
-see `../pypto-docker/README.md` → "Personal Dev Setup" for the full option
+see `../../huawei-csl/pypto-docker/README.md` → "Personal Dev Setup" for the full option
 list. Run the resulting `pypto3-dev:cann9` / `simpler-dev:cann9` images with
 the same `docker run` flags documented for the base cann9 images.
 

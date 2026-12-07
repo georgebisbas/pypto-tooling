@@ -11,7 +11,7 @@ repos, siblings under `hw-native-sys/`:
 
 | Repo | Contents |
 | ---- | -------- |
-| [`../pypto-docker`](../pypto-docker) | Dockerfiles (CANN + sim images for pypto / simpler / pypto-lib / pytorch-hccl-tests), image build scripts, `docker-entrypoint-cann.sh`, and the full image build/runtime README |
+| [`../../huawei-csl/pypto-docker`](../../huawei-csl/pypto-docker) | Dockerfiles (CANN + sim images for pypto / simpler / pypto-lib / pytorch-hccl-tests), image build scripts, `docker-entrypoint-cann.sh`, and the full image build/runtime README |
 | [`../mcp-hw-native-sys`](../mcp-hw-native-sys) | MCP server (pip package) operating over the hw-native-sys workspace — repos, tasks, knowledge index, verify ladder |
 | [`../pypto-profiling`](../pypto-profiling) | Personal collective benchmark harness (pypto vs simpler vs HCCL L3 collectives) |
 
@@ -21,7 +21,7 @@ repos, siblings under `hw-native-sys/`:
 - `task-submit/` — **reference doc only** (there is no CLI in this repo) for the device-locking
   queue. The CLI itself is host-side at `/var/lib/taskqueue/bin/task-submit` on the shared queue
   volume. Canonical commands: [`../pypto-3.0-notes/tools/npu-task-submit-runbook.md`](../pypto-3.0-notes/tools/npu-task-submit-runbook.md)
-  and [`../pypto-docker/TASK_QUEUE.md`](../pypto-docker/TASK_QUEUE.md)
+  and [`../../huawei-csl/pypto-docker/TASK_QUEUE.md`](../../huawei-csl/pypto-docker/TASK_QUEUE.md)
 - `diagnose_npu.py` — 10-point NPU hardware health check (copy into a container and run)
 - `bz910b-reproduce.md` — Ascend 910B server image repro runbook
 - `personal_setup.md` — personal git / env setup notes
@@ -41,7 +41,7 @@ The docker-specific skills moved to `pypto-docker`:
 
 The full sim image workflow (build, mount, `pip install -e`, targeted vs full
 test suites) moved with the images to
-[`pypto-docker/README.md`](../pypto-docker/README.md#sim-dev-iteration-workflow-local-code-changes).
+[`pypto-docker/README.md`](../../huawei-csl/pypto-docker/README.md#sim-dev-iteration-workflow-local-code-changes).
 The short form:
 
 ```bash

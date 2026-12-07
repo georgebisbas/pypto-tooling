@@ -13,7 +13,7 @@
 			"path": "../mcp-hw-native-sys"
 		},
 		{
-			"path": "../pypto-docker"
+			"path": "../../huawei-csl/pypto-docker"
 		},
 		{
 			"path": "../pypto-profiling"
